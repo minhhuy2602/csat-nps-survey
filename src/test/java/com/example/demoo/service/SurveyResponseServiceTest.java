@@ -51,6 +51,8 @@ class SurveyResponseServiceTest {
         return response;
     }
 
+    // ==================== CREATE RESPONSE TESTS ====================
+
     @Test
     void createResponse_CSATMinimumScore_ReturnsSavedResponse() {
         SurveyResponse response = createResponse(1);
@@ -198,6 +200,97 @@ class SurveyResponseServiceTest {
                 () -> responseService.createResponse(1L, null));
 
         verify(surveyRepository, never()).findById(any());
+        verify(responseRepository, never()).save(any());
+    }
+
+    // ==================== UPDATE RESPONSE TESTS ====================
+
+    @Test
+    void updateResponse_ValidCSAT_ReturnsUpdatedResponse() {
+        SurveyResponse existingResponse = createResponse(3);
+        existingResponse.setSurvey(csatSurvey);
+
+        SurveyResponse updatedResponse = createResponse(5);
+        updatedResponse.setCustomerName("Updated Customer");
+        updatedResponse.setComment("Updated feedback");
+
+        when(responseRepository.findById(1L))
+                .thenReturn(Optional.of(existingResponse));
+        when(responseRepository.save(existingResponse))
+                .thenReturn(existingResponse);
+
+        SurveyResponse result =
+                responseService.updateResponse(1L, updatedResponse);
+
+        assertNotNull(result);
+        assertEquals(5, result.getScore());
+        assertEquals("Updated Customer", result.getCustomerName());
+        assertEquals("Updated feedback", result.getComment());
+        assertEquals(csatSurvey, result.getSurvey());
+
+        verify(responseRepository).save(existingResponse);
+    }
+
+    @Test
+    void updateResponse_ValidNPS_ReturnsUpdatedResponse() {
+        SurveyResponse existingResponse = createResponse(5);
+        existingResponse.setSurvey(npsSurvey);
+
+        SurveyResponse updatedResponse = createResponse(10);
+
+        when(responseRepository.findById(2L))
+                .thenReturn(Optional.of(existingResponse));
+        when(responseRepository.save(existingResponse))
+                .thenReturn(existingResponse);
+
+        SurveyResponse result =
+                responseService.updateResponse(2L, updatedResponse);
+
+        assertNotNull(result);
+        assertEquals(10, result.getScore());
+        assertEquals(npsSurvey, result.getSurvey());
+
+        verify(responseRepository).save(existingResponse);
+    }
+
+    @Test
+    void updateResponse_NullResponse_ThrowsException() {
+        assertThrows(IllegalArgumentException.class,
+                () -> responseService.updateResponse(1L, null));
+
+        verify(responseRepository, never()).findById(any());
+        verify(responseRepository, never()).save(any());
+    }
+
+    @Test
+    void updateResponse_InvalidCSATScore_ThrowsException() {
+        SurveyResponse existingResponse = createResponse(3);
+        existingResponse.setSurvey(csatSurvey);
+
+        SurveyResponse updatedResponse = createResponse(6);
+
+        when(responseRepository.findById(1L))
+                .thenReturn(Optional.of(existingResponse));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> responseService.updateResponse(1L, updatedResponse));
+
+        verify(responseRepository, never()).save(any());
+    }
+
+    @Test
+    void updateResponse_InvalidNPSScore_ThrowsException() {
+        SurveyResponse existingResponse = createResponse(5);
+        existingResponse.setSurvey(npsSurvey);
+
+        SurveyResponse updatedResponse = createResponse(11);
+
+        when(responseRepository.findById(2L))
+                .thenReturn(Optional.of(existingResponse));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> responseService.updateResponse(2L, updatedResponse));
+
         verify(responseRepository, never()).save(any());
     }
 }
